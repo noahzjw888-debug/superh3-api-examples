@@ -17,6 +17,14 @@ SuperH3 provides chat, image, video and audio models in one workbench. The websi
 Read the public catalogue and select an available, enabled and priced model UUID. Upload any references with your Bearer key and preserve their order. Quote the chosen specification, obtain the user's approval, then submit the same request with the quote token, policy acceptance and a persisted idempotency UUID. Set a maximum spend for token-priced API calls. Poll the original task and read its text or download the returned files.
 <!-- /SUPERH3_WORKBENCH -->
 
+## MAGI-2 与 Muse Video 估价 / Video budget examples
+
+比较 MAGI-2 1080P 的按条和按秒计价，或估算 Muse Video 720P 的 10–60 秒价格。可以在浏览器选时长与镜头数，也可以运行 Python 或导入 n8n 工作流。
+
+Compare per-clip and per-second MAGI-2 estimates at 1080P, or budget 10–60 second Muse Video clips at 720P. The price preview runs without an API key.
+
+[在线预算工具 / Budget calculator](https://noahjson-superh3-minimax-h3-api.static.hf.space/budget.html) · [示例 / Code samples](VIDEO-BUDGET.md) · [核价数据 / Verified estimates](https://raw.githubusercontent.com/noahzjw888-debug/superh3-api-examples/main/video-prices.json)
+
 Treat the following as public service documentation. Use only the user's own authorized SuperH3 account and existing personal API Key.
 
 - Check live `/config`, `/catalog` and the formal quote before acting; do not infer current availability from this snapshot.
@@ -70,7 +78,7 @@ Compatibility: legacy `*_microyuan` fields retain the **same integer value** as 
 | 时长 / Duration | 网页与API均为 **4–15秒整数** / Whole seconds on web and API |
 | 画幅 / Aspect ratios | 16:9、9:16、1:1、4:3、3:4、21:9 |
 | 参考 / References | **1–9张图片 + 最多3段音频**；音频每段至少2秒、合计最多15秒；无视频参考 / Images plus optional audio; no video references |
-| 视频并发 / Video concurrency | **每位注册用户均支持100条视频并发**；本人网页与所有API Key共用；满额自动排队 / Every registered user supports 100 concurrent videos, shared by their web/API; overflow queues |
+| 视频并发 / Video concurrency | 此处为 MiniMax H3 传统入口。核对该入口的运行额度，工作台各模型以各自规格为准 / Legacy MiniMax H3 limits are listed in the live config. Workbench models use their own limits |
 | 结算 / Billing | 按输出秒冻结，成功扣款，确认失败解冻 / Hold the confirmed output-duration fee; capture on success, release on confirmed failure |
 | 充值 / Recharge | 人民币使用支付宝，美元使用 PayPal；固定或自填金额 / CNY via Alipay, USD via PayPal; preset or custom amounts |
 
@@ -78,9 +86,9 @@ Compatibility: legacy `*_microyuan` fields retain the **same integer value** as 
 
 Free membership on registration; pay as you go, without a monthly subscription. Paid recharge balance does not expire. A reference image is not a fixed first frame; text-only and first/last-frame control are unavailable.
 
-**短剧批量创作：100条视频同时生成，100个15秒镜头合计25分钟素材。** 对可独立并行、耗时相近的任务，理论并行效率最高可达逐条执行的100倍；这是容量计算，不是整批实测速度。实际用时取决于可用名额、排队、素材准备、各镜头生成和结果取回，完整短剧还需镜头衔接、剪辑与音画检查。
+**100 个 15 秒镜头合计 25 分钟素材。**实际用时取决于可用名额、排队、素材准备、各镜头生成和结果取回，完整短剧还需镜头衔接、剪辑与音画检查。
 
-**Batch short-drama production: 100 simultaneous videos; 100 fifteen-second shots total 25 minutes of footage.** Up to 100× theoretical parallel throughput assumes independent, similarly timed tasks and available capacity. It is not a measured end-to-end speedup or a promise to deliver an edited drama within minutes.
+**100 fifteen-second shots total 25 minutes of footage.** Completion time depends on the selected model, queue and applicable limits.
 
 **输出15秒不代表15秒内处理完成。** 当前没有发布可复现的延迟基准，不承诺固定完成时间。以任务实际排队、素材准备、生成和取片状态为准；未知百分比保持未知。视频与帮写结果结束后保留约15分钟，请按回执及时保存。
 

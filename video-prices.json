@@ -1,0 +1,184 @@
+{
+  "schema": 1,
+  "microcredits_per_credit": 1000000,
+  "catalogue_count": 187,
+  "estimates": [
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 4,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 5,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 6,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 10,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 15,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 20,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 25,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_video",
+      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
+      "resolution": "1080P",
+      "seconds": 30,
+      "cost_microcredits": 5082000
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 4,
+      "cost_microcredits": 3484800
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 5,
+      "cost_microcredits": 4356000
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 6,
+      "cost_microcredits": 5227200
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 10,
+      "cost_microcredits": 8712000
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 15,
+      "cost_microcredits": 13068000
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 20,
+      "cost_microcredits": 17424000
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 25,
+      "cost_microcredits": 21780000
+    },
+    {
+      "family": "magi",
+      "billing": "per_second",
+      "model": "d4378a31-5380-433a-81a0-32492b8eccd1",
+      "resolution": "1080p",
+      "seconds": 30,
+      "cost_microcredits": 26136000
+    },
+    {
+      "family": "muse",
+      "billing": "per_video",
+      "model": "24c88000-e38a-4c39-9e15-5bae1ce5d436",
+      "resolution": "720p",
+      "seconds": 10,
+      "cost_microcredits": 435600
+    },
+    {
+      "family": "muse",
+      "billing": "per_video",
+      "model": "e27054a7-4b57-41ef-8308-81a749092ee1",
+      "resolution": "720p",
+      "seconds": 20,
+      "cost_microcredits": 726000
+    },
+    {
+      "family": "muse",
+      "billing": "per_video",
+      "model": "1b0cbfb3-e6f6-4987-b8c4-cd1e160f7c45",
+      "resolution": "720p",
+      "seconds": 30,
+      "cost_microcredits": 871200
+    },
+    {
+      "family": "muse",
+      "billing": "per_video",
+      "model": "007ad726-3ebb-43b1-b918-5afd6d98b40f",
+      "resolution": "720p",
+      "seconds": 40,
+      "cost_microcredits": 1161600
+    },
+    {
+      "family": "muse",
+      "billing": "per_video",
+      "model": "ff7f29ad-eabe-4a82-b6b0-d7a7aa6f4fca",
+      "resolution": "720p",
+      "seconds": 50,
+      "cost_microcredits": 1452000
+    },
+    {
+      "family": "muse",
+      "billing": "per_video",
+      "model": "d2c8afb2-08a9-4b78-bf8a-f9be2384314f",
+      "resolution": "720p",
+      "seconds": 60,
+      "cost_microcredits": 1742400
+    }
+  ],
+  "verified_at": "2026-11-29T02:55:45+08:00"
+}

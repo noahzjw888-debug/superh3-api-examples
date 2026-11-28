@@ -1,0 +1,680 @@
+{
+  "name": "Budget and generate storyboard video clips with SuperH3",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Budget and generate video clips with SuperH3\nUse **Configure batch** to enter storyboard rows. Start in **estimate** and run the workflow to see the cheapest available plan and the total.\n\nModes **quote**, **submit** and **status** require your own SuperH3 API key configured as **Header Auth** with name `Authorization` and value `Bearer <your key>` in the five authenticated HTTP nodes. The estimate mode works without credentials.\n\n[Estimate and setup guide](https://github.com/noahzjw888-debug/superh3-api-examples/blob/main/VIDEO-BUDGET.md) · [SuperH3 API Key](https://superh3.com/portal?view=api&utm_source=n8n&utm_medium=referral&utm_campaign=video_budget)",
+        "height": 305,
+        "width": 575,
+        "color": 5
+      },
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Start here",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -250,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Review exact quotes before spending\nSave one unique idempotency UUID per clip. Run **quote**, review every amount and the exact total. Copy the original receipts to **Configure batch**, set the approved integer total and enter the confirmation phrase when switching to **submit**. Quotes expire in about five minutes.\n\nSave returned task IDs immediately. If submit times out, reconcile the original batch using the unique UUID embedded in the task note and keep that UUID. Use **status** to view or download results of the original task IDs.",
+        "height": 305,
+        "width": 590,
+        "color": 4
+      },
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Approval and recovery",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        350,
+        -360
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -235,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Change the mode and corresponding inputs for one manual execution.\nconst mode = 'estimate'; // estimate | quote | submit | status\n\n// Paste storyboard rows here. count is only used for free estimates.\nconst storyboard = [\n  { shot: 'opening', family: 'magi', seconds: 4, count: 20 },\n  { shot: 'wide scene', family: 'muse', seconds: 60, count: 30 },\n];\n\n// For a formal quote, paste one item per clip, with a saved UUID per clip.\n// Each item is {shot, idempotency_key, request:{model,prompt,parameters,assets}}.\n// Use the chosen model and resolution from the estimate output.\nconst quoteRequests = [];\n\n// Paste the \"quoteReceipts\" list from the Quote receipts node after reviewing it.\nconst quoteReceipts = [];\nconst approvedTotalMicrocredits = null;\nconst approval = ''; // Type APPROVE VIDEO SPEND only after accepting the exact total and terms.\n\n// Use actual task IDs returned after submit. Enable download to receive binary results.\nconst taskIds = [];\nconst downloadFinishedResults = false;\n\nif (!['estimate', 'quote', 'submit', 'status'].includes(mode)) throw new Error('Unknown mode');\nreturn [{ json: {\n  mode, storyboard, quoteRequests, quoteReceipts,\n  approvedTotalMicrocredits, approval, taskIds, downloadFinishedResults\n} }];"
+      },
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Configure batch",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -25,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Free-estimate?",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "estimate",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Free estimate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        190,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://raw.githubusercontent.com/noahzjw888-debug/superh3-api-examples/main/video-prices.json",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Read public estimates",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        405,
+        -50
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const snapshot = $input.first().json;\nconst unit = 1000000;\nconst age = Date.now() - Date.parse(snapshot.verified_at);\nif (snapshot.schema !== 1 || snapshot.microcredits_per_credit !== unit ||\n    !Array.isArray(snapshot.estimates) || !(age >= -300000 && age < 86400000)) {\n  throw new Error('The estimate snapshot is unavailable or expired. Check the live website.');\n}\nconst { storyboard } = $('Configure batch').first().json;\nif (!Array.isArray(storyboard) || !storyboard.length || storyboard.length > 100) {\n  throw new Error('Supply 1–100 storyboard rows.');\n}\n\nlet total = 0;\nconst rows = storyboard.map(({ shot, family, seconds, count }) => {\n  if (typeof shot !== 'string' || !shot.trim() || !['magi', 'muse'].includes(family) ||\n      !Number.isSafeInteger(seconds) || !Number.isSafeInteger(count) || count < 1 || count > 10000) {\n    throw new Error('Check the shot name, model family, duration and count.');\n  }\n  const options = snapshot.estimates.filter(e => e.family === family && e.seconds === seconds &&\n    Number.isSafeInteger(e.cost_microcredits) && e.cost_microcredits > 0 &&\n    Number.isSafeInteger(e.cost_microcredits * count));\n  options.sort((a, b) => a.cost_microcredits - b.cost_microcredits);\n  if (!options.length) throw new Error('No current estimate for ' + shot);\n  const choice = options[0];\n  const subtotal = choice.cost_microcredits * count;\n  total += subtotal;\n  if (!Number.isSafeInteger(total)) throw new Error('Batch total is outside the supported range');\n  return {\n    shot, family, seconds, count, options,\n    chosen: { model: choice.model, parameters: { resolution: choice.resolution, seconds } },\n    subtotal_microcredits: subtotal, subtotal_credits: subtotal / unit\n  };\n});\nreturn [{ json: {\n  rows, verified_at: snapshot.verified_at,\n  estimate_total_microcredits: total, estimate_total_credits: total / unit\n} }];"
+      },
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Calculate storyboard budget",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        625,
+        -50
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Formal-quote?",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "quote",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "Formal quote?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        405,
+        140
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { quoteRequests } = $input.first().json;\nconst uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;\nif (!Array.isArray(quoteRequests) || !quoteRequests.length || quoteRequests.length > 10) {\n  throw new Error('Supply 1–10 individual clips for formal quotation.');\n}\nconst ids = new Set();\nreturn quoteRequests.map(({ shot, idempotency_key, request }) => {\n  if (!uuid.test(idempotency_key) || ids.has(idempotency_key.toLowerCase()) ||\n      !uuid.test(request?.model) || typeof request?.prompt !== 'string' || !request.prompt.trim() ||\n      !request.parameters || typeof request.parameters !== 'object' || Array.isArray(request.parameters) ||\n      !Array.isArray(request.assets) || request.assets.some(id => !uuid.test(id))) {\n    throw new Error('Use a unique, saved idempotency UUID, model UUID, prompt, parameters and owned asset IDs.');\n  }\n  ids.add(idempotency_key.toLowerCase());\n  return { json: {\n    shot, idempotency_key,\n    request: { model: request.model, operation: 'generate', prompt: request.prompt,\n      parameters: request.parameters, assets: request.assets,\n      note: 'Storyboard clip ' + String(shot) + ' · ' + idempotency_key }\n  } };\n});"
+      },
+      "id": "00000000-0000-4000-8000-000000000009",
+      "name": "Validate quote input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        625,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://superh3.com/api/v1/product-tasks/quote",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.request) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 0
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Quote video clips",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        840,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Validate quote input').all();\nconst quotes = $input.all();\nif (quotes.length !== original.length) throw new Error('Some clips lack a formal quote.');\nconst quoteReceipts = quotes.map(({ json: quote }, i) => {\n  const amount = quote.cost_microcredits ?? quote.cost;\n  if (!Number.isSafeInteger(amount) || amount <= 0 || quote.is_spend_limit ||\n      typeof quote.quote_token !== 'string' || !quote.quote_token ||\n      !(Date.parse(quote.expires_at) > Date.now())) {\n    throw new Error('No valid fixed-price quote for clip ' + (i + 1));\n  }\n  return {\n    ...original[i].json, cost_microcredits: amount, cost_credits: amount / 1000000,\n    quote_token: quote.quote_token, expires_at: quote.expires_at\n  };\n});\nconst total = quoteReceipts.reduce((sum, item) => sum + item.cost_microcredits, 0);\nif (!Number.isSafeInteger(total)) throw new Error('Invalid quote total');\nreturn [{ json: { quoteReceipts, quotedTotalMicrocredits: total, quotedTotalCredits: total / 1000000 } }];"
+      },
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Quote receipts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1060,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Approved-submit?",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "submit",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Approved submit?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        625,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { quoteReceipts, approvedTotalMicrocredits, approval } = $input.first().json;\nif (approval !== 'APPROVE VIDEO SPEND' || !Number.isSafeInteger(approvedTotalMicrocredits) ||\n    approvedTotalMicrocredits <= 0 || !Array.isArray(quoteReceipts) ||\n    !quoteReceipts.length || quoteReceipts.length > 10) {\n  throw new Error('Manual approval of the exact batch quote is required.');\n}\nconst uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;\nconst ids = new Set();\nlet total = 0;\nconst submissions = quoteReceipts.map(quote => {\n  const { idempotency_key, request, quote_token, cost_microcredits, expires_at } = quote;\n  if (!uuid.test(idempotency_key) || ids.has(idempotency_key.toLowerCase()) ||\n      !uuid.test(request?.model) || request.operation !== 'generate' ||\n      typeof request.prompt !== 'string' || !request.prompt.trim() ||\n      !request.parameters || !Array.isArray(request.assets) ||\n      typeof quote_token !== 'string' || !quote_token ||\n      !Number.isSafeInteger(cost_microcredits) || cost_microcredits <= 0 ||\n      !(Date.parse(expires_at) > Date.now() + 5000)) {\n    throw new Error('Use the original unexpired quote receipt and saved idempotency UUID for each clip.');\n  }\n  ids.add(idempotency_key.toLowerCase());\n  total += cost_microcredits;\n  return { json: {\n    shot: quote.shot, expected_cost_microcredits: cost_microcredits,\n    body: { ...request, quote_token, idempotency_key, accepted_policy: true }\n  } };\n});\nif (total !== approvedTotalMicrocredits) throw new Error('Approved total differs from the formal quotes.');\nreturn submissions;"
+      },
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Validate spending approval",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        250
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://superh3.com/api/v1/product-tasks",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 300
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Submit the approved clips",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1480,
+        250
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Validate spending approval').all();\nreturn $input.all().map(({ json: task }, i) => {\n  if (!task.id) throw new Error('Task receipt unavailable. Reconcile this run before retrying.');\n  return { json: {\n    shot: original[i].json.shot, idempotency_key: original[i].json.body.idempotency_key,\n    task_id: task.id, state: task.state\n  } };\n});"
+      },
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "Save original task IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1690,
+        250
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { taskIds } = $input.first().json;\nconst uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;\nif (!Array.isArray(taskIds) || !taskIds.length || taskIds.length > 30 || taskIds.some(id => !uuid.test(id))) {\n  throw new Error('Supply 1–30 original SuperH3 task IDs.');\n}\nreturn [...new Set(taskIds)].map(id => ({ json: { id } }));"
+      },
+      "id": "00000000-0000-4000-8000-000000000016",
+      "name": "Verify original task IDs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        840,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ 'https://superh3.com/api/v1/product-tasks/' + $json.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000017",
+      "name": "Read original task",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const { downloadFinishedResults } = $('Configure batch').first().json;\nconst outputs = [];\nfor (const { json: task } of $input.all()) {\n  const results = [];\n  for (const file of task.results || []) {\n    const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;\n    if (file.available === false || !uuid.test(file.id)) continue;\n    results.push({\n      asset_id: file.id, expires_at: file.expires_at,\n      download_url: 'https://superh3.com/api/v1/assets/' + file.id + '/file?download=1'\n    });\n  }\n  if (!downloadFinishedResults || !results.length) {\n    outputs.push({ json: { task_id: task.id, state: task.state, results, download: false } });\n  } else {\n    for (const file of results) {\n      outputs.push({ json: { task_id: task.id, state: task.state, ...file, download: true } });\n    }\n  }\n}\nreturn outputs;"
+      },
+      "id": "00000000-0000-4000-8000-000000000018",
+      "name": "Read result links",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1280,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "Download-requested?",
+              "leftValue": "={{ $json.download }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000019",
+      "name": "Download requested?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1500,
+        490
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.download_url }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "response": {
+            "response": {
+              "responseFormat": "file"
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000020",
+      "name": "Download original result",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1715,
+        430
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://superh3.com/api/v1/product-tasks/quote",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({model:$json.body.model,operation:$json.body.operation,prompt:$json.body.prompt,parameters:$json.body.parameters,assets:$json.body.assets,note:$json.body.note}) }}",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 0
+            }
+          }
+        }
+      },
+      "id": "00000000-0000-4000-8000-000000000021",
+      "name": "Requote the approved requests",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1055,
+        250
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const approved = $('Validate spending approval').all();\nconst fresh = $input.all();\nif (fresh.length !== approved.length) throw new Error('Every clip must have a fresh quote.');\nreturn fresh.map(({json: quote}, i) => {\n  const item = approved[i].json;\n  const amount = quote.cost_microcredits ?? quote.cost;\n  if (amount !== item.expected_cost_microcredits || quote.is_spend_limit ||\n      typeof quote.quote_token !== 'string' || !quote.quote_token ||\n      !(Date.parse(quote.expires_at) > Date.now() + 5000)) {\n    throw new Error('The current quote differs from your approval. Review the batch again.');\n  }\n  return {json: {...item, body: {...item.body, quote_token: quote.quote_token}}};\n});"
+      },
+      "id": "00000000-0000-4000-8000-000000000022",
+      "name": "Verify prices before submitting",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1265,
+        250
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Configure batch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure batch": {
+      "main": [
+        [
+          {
+            "node": "Free estimate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Free estimate?": {
+      "main": [
+        [
+          {
+            "node": "Read public estimates",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Formal quote?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read public estimates": {
+      "main": [
+        [
+          {
+            "node": "Calculate storyboard budget",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Formal quote?": {
+      "main": [
+        [
+          {
+            "node": "Validate quote input",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Approved submit?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate quote input": {
+      "main": [
+        [
+          {
+            "node": "Quote video clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quote video clips": {
+      "main": [
+        [
+          {
+            "node": "Quote receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Approved submit?": {
+      "main": [
+        [
+          {
+            "node": "Validate spending approval",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Verify original task IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate spending approval": {
+      "main": [
+        [
+          {
+            "node": "Requote the approved requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Submit the approved clips": {
+      "main": [
+        [
+          {
+            "node": "Save original task IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify original task IDs": {
+      "main": [
+        [
+          {
+            "node": "Read original task",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read original task": {
+      "main": [
+        [
+          {
+            "node": "Read result links",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read result links": {
+      "main": [
+        [
+          {
+            "node": "Download requested?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download requested?": {
+      "main": [
+        [
+          {
+            "node": "Download original result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Requote the approved requests": {
+      "main": [
+        [
+          {
+            "node": "Verify prices before submitting",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify prices before submitting": {
+      "main": [
+        [
+          {
+            "node": "Submit the approved clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false,
+  "pinData": {}
+}
