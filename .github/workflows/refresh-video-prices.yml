@@ -1,0 +1,32 @@
+name: Refresh public video estimates
+
+on:
+  schedule:
+    - cron: '17 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-public-video-estimates
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    if: github.repository == 'noahzjw888-debug/superh3-api-examples' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Verify public prices
+        run: python3 video_budget.py refresh
+      - name: Publish updated snapshot
+        run: |
+          if git diff --quiet -- video-prices.json; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' \
+              -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+              commit -m 'Refresh verified video estimates' -- video-prices.json
+          git push origin HEAD:main
