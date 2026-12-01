@@ -36,11 +36,11 @@ python video_budget.py compare muse --seconds 60 --count 30
 
 ## n8n 模板用法 / n8n workflow setup
 
-1. 导入 JSON，打开 **Configure batch**。默认运行 `estimate`，将分镜表的行填入 `storyboard`。每行包含镜头名、`magi` 或 `muse`、时长和数量，输出每档单条费用、所选模型 UUID 与整批费用。此步骤无需凭据。
-2. 需要生成时，在五个带认证的 HTTP 节点绑定自己的 n8n Header Auth 凭据，Header Name 为 `Authorization`，Value 为 `Bearer <your key>`。选择 `quote`，在 `quoteRequests` 中为每条镜头填入请求和已保存的幂等 UUID。参考素材使用自己的 SuperH3 素材 ID，排列顺序与提示词一致。
+1. 导入 JSON，打开 **Configure batch**。默认运行 `estimate`，将分镜表的行填入 `storyboard`。每行包含镜头名、`magi` 或 `muse`、时长和数量，输出每档单条费用、所选模型 UUID 与整批费用。此步骤无需凭据。上面的 20 条和 30 条示例均为估价。
+2. 需要生成时，在五个带认证的 HTTP 节点绑定自己的 n8n Header Auth 凭据，Header Name 为 `Authorization`，Value 为 `Bearer <your key>`。选择 `quote`，在 `quoteRequests` 中为每条镜头填入请求和已保存的幂等 UUID。参考素材使用自己的 SuperH3 素材 ID，排列顺序与提示词一致。每次正式报价和提交最多 10 条。
 3. 查看 **Quote receipts**。确认所有镜头、确切总费用和条款后，将回执列表复制到 `quoteReceipts`，填入 `approvedTotalMicrocredits` 和 `APPROVE VIDEO SPEND`，切换为 `submit`。工作流会在提交前重新核价，任一价格变化即要求复核。报价约 5 分钟有效。
-4. 保存 **Save original task IDs** 的实际任务 ID。结果不确定时，凭分镜备注中的原幂等 UUID 核对任务流水，再恢复对应任务。将 ID 填入 `taskIds`，运行 `status` 查看结果，将 `downloadFinishedResults` 设为 `true` 可取回可下载的原文件。
+4. 每条提交结束后，**Save original task IDs** 会在 n8n 执行记录中单独保存回执。整批结束后，可在 **Submit one clip at a time** 的 **Done** 输出查看全部回执。遇到 `needs_reconciliation`，保留原幂等 UUID，用同一 API Key 对该行的 `lookup_path` 发起 GET（例如 `GET /api/v1/product-tasks?idempotency_key={UUID}`）。查到原任务后，用返回的 `data[0].id`。查不到时保留待核对状态，先核对原单，避免重跑整批。将已确认的 ID 填入 `taskIds`，运行 `status` 查看结果，将 `downloadFinishedResults` 设为 `true` 可取回可下载的原文件。
 
-Estimate mode is the default. Run quote mode with your SuperH3 credentials and review the exact per-clip and total costs. Submit mode requires the recorded approval and verifies a fresh quote before charging. Status mode accepts the returned task IDs and can download the completed assets.
+Estimate mode is the default. The 20- and 30-clip examples are estimates. Formal quote and submit runs accept up to 10 clips. Submit mode requires the recorded approval and verifies that fresh quotes match it before submitting. Each receipt is saved in n8n's execution history before the next submission. For a `needs_reconciliation` row, keep the original UUID and use its `lookup_path` with the same SuperH3 API key to check the original submission before any retry. Status mode accepts the returned task IDs and can download completed assets.
 
 Verify the target model and supported references in the catalogue. [OpenAPI](https://superh3.com/agents/openapi.json) · [Live catalogue](https://superh3.com/api/v1/products) · [Import a workflow](https://docs.n8n.io/workflows/export-import/)

@@ -19,8 +19,8 @@
     },
     {
       "parameters": {
-        "content": "## Review exact quotes before spending\nSave one unique idempotency UUID per clip. Run **quote**, review every amount and the exact total. Copy the original receipts to **Configure batch**, set the approved integer total and enter the confirmation phrase when switching to **submit**. Quotes expire in about five minutes.\n\nSave returned task IDs immediately. If submit times out, reconcile the original batch using the unique UUID embedded in the task note and keep that UUID. Use **status** to view or download results of the original task IDs.",
-        "height": 305,
+        "content": "## Review exact quotes before spending\nEstimate counts of 20 or 30 are for budgeting. Each formal **quote** and **submit** run handles 1–10 clips. Keep one unique idempotency UUID per clip. Review the exact total, then copy the receipts to **Configure batch** and enter the approved total and confirmation. Quotes expire in about five minutes.\n\n**Save original task IDs** records each clip in the execution history before the next submission. If a row says **needs_reconciliation**, use its original lookup path with the same API key. Check the original task before retrying. Use **status** with the recovered task ID.",
+        "height": 350,
         "width": 590,
         "color": 4
       },
@@ -270,6 +270,20 @@
     },
     {
       "parameters": {
+        "batchSize": 1,
+        "options": {}
+      },
+      "id": "00000000-0000-4000-8000-000000000023",
+      "name": "Submit one clip at a time",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        1480,
+        250
+      ]
+    },
+    {
+      "parameters": {
         "method": "POST",
         "url": "https://superh3.com/api/v1/product-tasks",
         "authentication": "genericCredentialType",
@@ -284,10 +298,11 @@
               "followRedirects": false
             }
           },
-          "batching": {
-            "batch": {
-              "batchSize": 1,
-              "batchInterval": 300
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
             }
           }
         }
@@ -296,21 +311,24 @@
       "name": "Submit the approved clips",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
+      "retryOnFail": false,
+      "onError": "continueRegularOutput",
       "position": [
-        1480,
+        1690,
         250
       ]
     },
     {
       "parameters": {
-        "jsCode": "const original = $('Validate spending approval').all();\nreturn $input.all().map(({ json: task }, i) => {\n  if (!task.id) throw new Error('Task receipt unavailable. Reconcile this run before retrying.');\n  return { json: {\n    shot: original[i].json.shot, idempotency_key: original[i].json.body.idempotency_key,\n    task_id: task.id, state: task.state\n  } };\n});"
+        "mode": "runOnceForEachItem",
+        "jsCode": "const original = $('Submit one clip at a time').item.json;\nconst { statusCode, body: task } = $input.item.json;\nconst requestId = original.body.idempotency_key;\nconst uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;\nconst accepted = Number.isInteger(statusCode) && statusCode >= 200 && statusCode < 300 &&\n  typeof task?.id === 'string' && uuid.test(task.id);\nconst receipt = {\n  shot: original.shot,\n  idempotency_key: requestId,\n  submission_status: accepted ? 'accepted' : 'needs_reconciliation',\n  task_id: accepted ? task.id : null,\n  state: accepted ? task.state ?? null : null\n};\nif (Number.isInteger(statusCode)) receipt.http_status = statusCode;\nif (!accepted) receipt.lookup_path = '/api/v1/product-tasks?idempotency_key=' + encodeURIComponent(requestId);\nreturn { json: receipt };"
       },
       "id": "00000000-0000-4000-8000-000000000015",
       "name": "Save original task IDs",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1690,
+        1900,
         250
       ]
     },
@@ -594,11 +612,34 @@
         ]
       ]
     },
+    "Submit one clip at a time": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Submit the approved clips",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
     "Submit the approved clips": {
       "main": [
         [
           {
             "node": "Save original task IDs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save original task IDs": {
+      "main": [
+        [
+          {
+            "node": "Submit one clip at a time",
             "type": "main",
             "index": 0
           }
@@ -664,7 +705,7 @@
       "main": [
         [
           {
-            "node": "Submit the approved clips",
+            "node": "Submit one clip at a time",
             "type": "main",
             "index": 0
           }
@@ -673,7 +714,11 @@
     }
   },
   "settings": {
-    "executionOrder": "v1"
+    "executionOrder": "v1",
+    "saveExecutionProgress": true,
+    "saveManualExecutions": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
   },
   "active": false,
   "pinData": {}
