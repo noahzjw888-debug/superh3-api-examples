@@ -1,72 +1,8 @@
 {
   "schema": 1,
   "microcredits_per_credit": 1000000,
-  "catalogue_count": 193,
+  "catalogue_count": 198,
   "estimates": [
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 4,
-      "cost_microcredits": 5082000
-    },
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 5,
-      "cost_microcredits": 5082000
-    },
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 6,
-      "cost_microcredits": 5082000
-    },
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 10,
-      "cost_microcredits": 5082000
-    },
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 15,
-      "cost_microcredits": 5082000
-    },
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 20,
-      "cost_microcredits": 5082000
-    },
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 25,
-      "cost_microcredits": 5082000
-    },
-    {
-      "family": "magi",
-      "billing": "per_video",
-      "model": "bb77a5f5-6a83-4308-b45e-a6139f8ea1a6",
-      "resolution": "1080P",
-      "seconds": 30,
-      "cost_microcredits": 5082000
-    },
     {
       "family": "magi",
       "billing": "per_second",
@@ -180,5 +116,5 @@
       "cost_microcredits": 1742400
     }
   ],
-  "verified_at": "2026-12-02T10:21:19+08:00"
+  "verified_at": "2026-12-03T10:11:17+08:00"
 }
