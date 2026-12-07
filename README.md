@@ -1,5 +1,8 @@
 # SuperH3 多模型 AI 工作台与 API / Multi-model AI Workbench
 
+[Seedance 2.0 与 2.5：20 条视频预算 / 20-clip budget](SEEDANCE-BUDGET.md)
+
+
 <!-- SUPERH3_WORKBENCH -->
 SuperH3 集成聊天、图片、视频和音频模型。网页和 API 共用账户、积分与已有 API Key，各模型的能力、价格和开放状态以实时目录为准。
 
