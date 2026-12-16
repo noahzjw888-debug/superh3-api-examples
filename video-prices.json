@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "microcredits_per_credit": 1000000,
-  "catalogue_count": 244,
+  "catalogue_count": 250,
   "estimates": [
     {
       "family": "magi",
@@ -116,5 +116,5 @@
       "cost_microcredits": 1742400
     }
   ],
-  "verified_at": "2026-12-16T16:31:33+08:00"
+  "verified_at": "2026-12-17T03:26:28+08:00"
 }
