@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "microcredits_per_credit": 1000000,
-  "catalogue_count": 240,
+  "catalogue_count": 259,
   "estimates": [
     {
       "family": "magi",
@@ -89,7 +89,7 @@
       "model": "1b0cbfb3-e6f6-4987-b8c4-cd1e160f7c45",
       "resolution": "720p",
       "seconds": 30,
-      "cost_microcredits": 871200
+      "cost_microcredits": 1252350
     },
     {
       "family": "muse",
@@ -113,8 +113,8 @@
       "model": "d2c8afb2-08a9-4b78-bf8a-f9be2384314f",
       "resolution": "720p",
       "seconds": 60,
-      "cost_microcredits": 1742400
+      "cost_microcredits": 2504700
     }
   ],
-  "verified_at": "2026-12-25T09:18:41+08:00"
+  "verified_at": "2026-12-25T18:27:14+08:00"
 }
